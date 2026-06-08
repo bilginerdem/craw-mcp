@@ -1,0 +1,66 @@
+services:
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: crawmcp-rabbitmq
+    ports:
+      - "5672:5672"     # AMQP
+      - "15672:15672"   # Management UI -> http://localhost:15672 (guest/guest)
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    container_name: crawmcp-redis
+    ports:
+      - "6379:6379"     # job state (metadata) is kept here
+
+  minio:
+    image: minio/minio
+    container_name: crawmcp-minio
+    command: server /data --console-address ":9001"
+    ports:
+      - "9000:9000"     # S3 API  (heavy page content lives here)
+      - "9001:9001"     # console -> http://localhost:9001 (minioadmin/minioadmin)
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+
+  # Rust crawler worker: multi-strategy anti-bot scraper. Consumes crawl.requests,
+  # fetches the HTML, writes it to MinIO, and publishes the result to crawl.results.
+  # Services share the same compose network: they talk over rabbitmq:5672 and minio:9000.
+  worker-rs:
+    build: ./worker-rs
+    container_name: crawmcp-worker-rs
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      minio:
+        condition: service_started
+    environment:
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672
+      CRAWL_REQUEST_QUEUE: crawl.requests
+      CRAWL_RESULT_QUEUE: crawl.results
+      MINIO_ENDPOINT: http://minio:9000
+      MINIO_ACCESS_KEY: minioadmin
+      MINIO_SECRET_KEY: minioadmin
+      MINIO_BUCKET: crawl-content
+      S3_REGION: us-east-1
+      # Browser layer = REAL Chromium. BrowserFetch runs a fresh
+      # `chromium --dump-dom` subprocess per request (bypasses CDP automation
+      # detection). No warm-up needed, so WARM_DOMAIN is empty.
+      WARM_DOMAIN: ""
+      CHROME_BIN: /usr/bin/chromium
+      # Upstream proxy rotation (OPTIONAL, off by default = direct egress).
+      # To enable: copy worker-rs/proxies.txt.example to proxies.txt,
+      # then uncomment the PROXIES_FILE and volumes lines below.
+      # PROXIES_FILE: /proxies.txt
+      RUST_LOG: info
+    # volumes:
+    #   - ./worker-rs/proxies.txt:/proxies.txt:ro
+    restart: unless-stopped
