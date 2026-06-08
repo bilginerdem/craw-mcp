@@ -1,0 +1,23 @@
+node_modules/
+dist/
+*.log
+.env
+.env.*
+# keep example templates tracked (must come AFTER the .env.* ignore)
+!.env.example
+!**/.env.example
+
+# OS / editor
+.DS_Store
+**/.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*~
+
+# Rust build artifacts
+/worker-rs/target/
+
+# Private working notes, never published
+_private/
