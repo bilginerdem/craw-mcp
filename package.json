@@ -1,0 +1,57 @@
+{
+  "name": "crawmcp",
+  "version": "0.3.0",
+  "description": "URL-crawling MCP server: tools publish URLs to RabbitMQ, a Rust worker (worker-rs) fetches the page (multi-strategy HTTP + real-Chromium fallback), stores it in MinIO, and the MCP returns the content. Claim-Check architecture.",
+  "type": "module",
+  "bin": {
+    "crawmcp": "dist/index.js"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "crawler",
+    "web-scraping",
+    "rabbitmq",
+    "redis",
+    "minio",
+    "claim-check"
+  ],
+  "author": "Erdem Bilgin",
+  "license": "AGPL-3.0-only",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bilginerdem/craw-mcp.git"
+  },
+  "homepage": "https://github.com/bilginerdem/craw-mcp#readme",
+  "bugs": {
+    "url": "https://github.com/bilginerdem/craw-mcp/issues"
+  },
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "start": "node dist/index.js",
+    "worker:example": "node worker/example-worker.mjs",
+    "crawl": "node scripts/crawl.mjs",
+    "infra:up": "docker compose up -d",
+    "infra:down": "docker compose down"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.1063.0",
+    "@modelcontextprotocol/sdk": "^1.29.0",
+    "amqplib": "^2.0.1",
+    "redis": "^6.0.0",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@types/amqplib": "^0.10.8",
+    "@types/node": "^22.19.20",
+    "typescript": "^6.0.3"
+  }
+}
