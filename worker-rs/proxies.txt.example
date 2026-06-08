@@ -1,0 +1,15 @@
+# CrawMcp worker-rs upstream proxy list (OPTIONAL)
+#
+# By default the worker uses direct egress (no proxy). To enable proxy rotation:
+#   1. Copy this file:        cp proxies.txt.example proxies.txt
+#   2. Add one proxy URL per line below (proxies.txt is gitignored, keep it private)
+#   3. In docker-compose.yml, uncomment the worker-rs `PROXIES_FILE` env and the
+#      proxies.txt bind-mount under `volumes:`
+#
+# Accepted formats (one per line; blank lines and #-comments are ignored).
+#   http://user:pass@host:port
+#   http://host:port
+#   socks5://user:pass@host:port
+#
+# Each line should be a fixed exit IP if you rely on the JS-challenge fetch+resubmit
+# pairing (sticky sessions).
